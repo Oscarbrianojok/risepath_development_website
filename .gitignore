@@ -1,0 +1,15 @@
+# Local credentials and runtime state (never commit these).
+/risepath-cms-config.php
+/risepath-mail-config.php
+/risepath-private-data/
+/risepath-private-rate-limits/
+*.log
+*.zip
+.env
+.env.*
+!.env.example
+__pycache__/
+node_modules/
+.DS_Store
+
+.browser-venv/

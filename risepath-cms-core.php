@@ -94,3 +94,28 @@ function rp_inquiry_mail_status(string $id,string $status): void {
         return $d;
     });
 }
+
+function rp_send_login_sms(array $config, string $code): void {
+    $key = $config['brevo_api_key'] ?? '';
+    $phone = $config['brevo_admin_phone'] ?? '';
+    $sender = $config['brevo_sender'] ?? '';
+    if (!$key || !preg_match('/^[1-9][0-9]{7,14}$/D', $phone) || !$sender || !function_exists('curl_init')) {
+        throw new RuntimeException('SMS verification configuration unavailable');
+    }
+    $request = curl_init('https://api.brevo.com/v3/transactionalSMS/send');
+    curl_setopt_array($request, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 4,
+        CURLOPT_TIMEOUT => 10,
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'api-key: '.$key],
+        CURLOPT_POSTFIELDS => rp_json([
+            'sender' => $sender, 'recipient' => $phone, 'type' => 'transactional',
+            'content' => "RisePath admin sign-in code: $code. Expires in 5 minutes. Never share this code.",
+        ]),
+    ]);
+    $result = curl_exec($request);
+    $status = curl_getinfo($request, CURLINFO_RESPONSE_CODE);
+    if ($result === false || $status < 200 || $status >= 300) {
+        throw new RuntimeException('Brevo SMS delivery unavailable');
+    }
+}

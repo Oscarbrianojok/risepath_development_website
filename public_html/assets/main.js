@@ -23,7 +23,8 @@ document.addEventListener('pointerdown',event=>{
   if(menuToggle?.getAttribute('aria-expanded')==='true'&&!event.target.closest('.header-inner'))closeMenu();
 });
 document.addEventListener('keydown',event=>{
-  if(event.key==='Escape'){
+  if(event.key==='Escape' && !event.isComposing){
+    if(dialog?.open){event.preventDefault();dialog.close();return}
     if(workToggle?.getAttribute('aria-expanded')==='true'){closeWork();workToggle.focus();return}
     if(menuToggle?.getAttribute('aria-expanded')==='true'){closeMenu();menuToggle.focus()}
   }
@@ -192,7 +193,9 @@ if(form){
       if(!response.ok||!data||data.success!==true){
         report(data&&typeof data.message==='string'?data.message:'We could not submit your inquiry. Please try again later.','error');return
       }
-      form.reset();updateCounter();report(data.message||'Thank you. Your partnership inquiry has been received.','success');
+      form.reset();
+      if(fromArea && [...area.options].some(option=>option.value===fromArea))area.value=fromArea;
+      updateCounter();report(data.message||'Thank you. Your partnership inquiry has been received.','success');
     }catch(error){
       report(error.name==='AbortError'?'The server did not respond in time. Your inquiry may have been received. Contact the partnership team if you are unsure.':'Unable to connect. Please check your connection and try again.','error');
     }finally{

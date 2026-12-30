@@ -1,0 +1,48 @@
+name: Website quality checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PHP CLI
+        run: sudo apt-get update && sudo apt-get install -y php-cli
+      - name: Validate static source and links
+        run: python3 tests/check_source.py
+      - name: Check JavaScript syntax
+        run: |
+          node --check public_html/assets/main.js
+          node --check public_html/assets/search-index.js
+      - name: Validate PHP syntax
+        run: find . -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Test PHP functions and private inbox
+        run: python3 tests/smoke_php.py
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install browser test runner
+        run: |
+          python3 -m venv .browser-venv
+          .browser-venv/bin/pip install playwright==1.55.0
+          .browser-venv/bin/playwright install --with-deps chromium
+      - name: Check responsive layouts and interactions
+        run: .browser-venv/bin/python tests/browser_smoke.py
+
+  release:
+    needs: [validate, browser]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tests/package_release.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: risepath-cpanel
+          path: risepath-release.zip
+          if-no-files-found: error

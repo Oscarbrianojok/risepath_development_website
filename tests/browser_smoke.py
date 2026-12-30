@@ -21,7 +21,7 @@ try:
         page.route('https://fonts.gstatic.com/**',lambda r:r.abort())
         for width in [320,375,768,1024,1440]:
             page.set_viewport_size({'width':width,'height':900})
-            for name in ['index.html','about.html','work.html','partnerships.html','contact.html','privacy.html','environment-climate.html']:
+            for name in sorted(path.name for path in (ROOT/'public_html').glob('*.html') if path.name!='404.html'):
                 page.goto(base+'/'+name,wait_until='domcontentloaded')
                 page.wait_for_function("document.documentElement.classList.contains('js')")
                 overflow=page.evaluate('({viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth})')
@@ -51,6 +51,7 @@ try:
         page.locator('#submit-button').click()
         page.wait_for_function("document.querySelector('#form-status').textContent.includes('Test inquiry received')")
         assert page.locator('#full-name').input_value()==''
+        assert page.locator('#thematic-area').input_value()=='Green Economy and Renewable Energy'
         page.set_viewport_size({'width':375,'height':812});page.goto(base+'/index.html')
         page.locator('.menu-toggle').click()
         assert page.locator('.menu-toggle').get_attribute('aria-expanded')=='true'

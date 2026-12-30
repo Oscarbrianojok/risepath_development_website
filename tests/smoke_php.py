@@ -32,7 +32,7 @@ with TemporaryDirectory(prefix='risepath-tests-') as td:
     (root/'risepath-cms-config.php').write_text(cfg)
     with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
     log=(root/'php.log').open('w+')
-    process=subprocess.Popen(['php','-d','sendmail_path=/bin/false','-d','display_errors=0','-S',f'127.0.0.1:{port}','-t',str(root/'public_html'),str(ROOT/'tests/router.php')],stdout=log,stderr=log)
+    process=subprocess.Popen(['php','-d','disable_functions=mail','-d','display_errors=0','-S',f'127.0.0.1:{port}','-t',str(root/'public_html'),str(ROOT/'tests/router.php')],stdout=log,stderr=log)
     try:
         client=Client(port);public=Client(port)
         for _ in range(50):
@@ -77,8 +77,27 @@ with TemporaryDirectory(prefix='risepath-tests-') as td:
         assert 'Reviewed' in client.call('/admin.php?view=inquiries')[1]
         assert client.call('/admin.php?view=inquiries',dict(action='inquiry-delete',id=inquiry['id'],csrf=csrf(body),confirm='yes'))[0]==303
         assert 'Test Organisation' not in client.call('/admin.php?view=inquiries')[1]
+        for _ in range(4):
+            assert public.call('/send-partnership.php',valid)[0]==200
+        assert public.call('/send-partnership.php',valid)[0]==429
+        assert len(json.loads((root/'risepath-private-data/content.json').read_text())['inquiries'])==4
         assert client.call('/admin.php',dict(action='logout',csrf=csrf(body)))[0]==303
         assert 'Sign in' in client.call('/admin.php')[1]
+        # Replace only the external transport in the isolated copy. Never send an SMS.
+        core=root/'risepath-cms-core.php'
+        core.write_text(core.read_text(encoding='utf8').replace('function rp_send_login_sms(', 'function rp_unused_sms(')
+                        + "\nfunction rp_send_login_sms(array $config,string $code): void { file_put_contents(__DIR__.'/test-code', $code); }\n", encoding='utf8')
+        (root/'risepath-cms-config.php').write_text(cfg.replace("'brevo_sms_enabled' => false","'brevo_sms_enabled' => true"))
+        _,body=client.call('/admin.php')
+        assert client.call('/admin.php',dict(action='login',csrf=csrf(body),username='release_test',password=password))[0]==303
+        _,body=client.call('/admin.php')
+        assert 'SMS verification code' in body and 'Content dashboard' not in body
+        challenge=csrf(body)
+        assert 'Incorrect code' in client.call('/admin.php',dict(action='verify_sms',csrf=challenge,code='000000'))[1]
+        code=(root/'test-code').read_text()
+        assert client.call('/admin.php',dict(action='verify_sms',csrf=challenge,code=code))[0]==303
+        assert 'Content dashboard' in client.call('/admin.php')[1]
+        print('PASS: simulated SMS verification and incorrect-code rejection.')
         print('PASS: PHP setup, CSRF, draft/publish/unpublish, public API and sitemap, private inquiry storage despite mail failure, review/delete and logout.')
     except Exception:
         log.flush();log.seek(0);print(log.read());raise

@@ -21,14 +21,32 @@ try {
     if(rp_auth()&&(!isset($data['admin']['hash'])||!hash_equals(hash('sha256',$data['admin']['hash']), (string)($_SESSION['credential']??'')))) {
         $_SESSION=[];session_regenerate_id(true);$_SESSION['last']=time();$_SESSION['csrf']=bin2hex(random_bytes(32));
     }
+    if (isset($_SESSION['otp']) && $_SESSION['otp']['expires'] <= time()) unset($_SESSION['otp']);
     if ($_SERVER['REQUEST_METHOD']==='POST') {
         if (!hash_equals($_SESSION['csrf'],rp_input('csrf'))) { http_response_code(403); throw new InvalidArgumentException('Your session has expired. Reload and try again.'); }
         $action=rp_input('action');
+        if ($action==='verify_sms') {
+            $otp = $_SESSION['otp'] ?? null;
+            if (!$otp || !$data['admin'] || !hash_equals($otp['credential'], hash('sha256', $data['admin']['hash']))) {
+                unset($_SESSION['otp']);
+                throw new InvalidArgumentException('Sign in again to request a new code.');
+            }
+            if (!password_verify(rp_input('code'), $otp['hash'])) {
+                if (--$_SESSION['otp']['remaining'] <= 0) unset($_SESSION['otp']);
+                throw new InvalidArgumentException('Incorrect code. If the prompt has closed, sign in again.');
+            }
+            unset($_SESSION['otp']);
+            session_regenerate_id(true);
+            $_SESSION['auth'] = true;
+            $_SESSION['credential'] = $otp['credential'];
+            $_SESSION['csrf'] = bin2hex(random_bytes(32));
+            rp_redirect();
+        }
         if ($action==='setup'||$action==='login') {
             // Persist throttling outside the web root across sessions, including setup attempts.
             $ip=hash('sha256',$_SERVER['REMOTE_ADDR']??'unknown');
-            $allowed=false; $success=false; $setup=$action==='setup';
-            rp_store(function($d) use($ip,$setup,$config,&$allowed,&$success) {
+            $credential = ''; $allowed=false; $success=false; $setup=$action==='setup';
+            rp_store(function($d) use($ip,$setup,$config,&$allowed,&$success,&$credential) {
                 $now=time();
                 $d['attempts']=array_filter($d['attempts'],fn($v)=>$v['until']>$now);
                 $rate=$d['attempts'][$ip]??['count'=>0,'until'=>$now+900];
@@ -44,12 +62,29 @@ try {
                     $success=true;
                     if (password_needs_rehash($d['admin']['hash'],PASSWORD_DEFAULT)) $d['admin']['hash']=password_hash($password,PASSWORD_DEFAULT);
                 }
-                if ($success) unset($d['attempts'][$ip]);
+                if ($success) {
+                    $credential = hash('sha256', $d['admin']['hash']);
+                    if (empty($config['brevo_sms_enabled'])) unset($d['attempts'][$ip]);
+                }
                 return $d;
             });
             if (!$allowed) { http_response_code(429); throw new InvalidArgumentException('Too many attempts. Try again in 15 minutes.'); }
             if (!$success) throw new InvalidArgumentException($setup?'Setup could not be completed. Check the setup token, username and password requirements.':'Invalid sign-in details.');
-            $authenticated=rp_store();session_regenerate_id(true);$_SESSION['auth']=true;$_SESSION['credential']=hash('sha256',$authenticated['admin']['hash']);$_SESSION['csrf']=bin2hex(random_bytes(32));rp_redirect();
+            session_regenerate_id(true);
+            unset($_SESSION['auth'], $_SESSION['credential'], $_SESSION['otp']);
+            $_SESSION['csrf'] = bin2hex(random_bytes(32));
+            if (!empty($config['brevo_sms_enabled'])) {
+                $code = (string)random_int(100000, 999999);
+                rp_send_login_sms($config, $code);
+                $_SESSION['otp'] = [
+                    'hash' => password_hash($code, PASSWORD_DEFAULT), 'expires' => time()+300,
+                    'remaining' => 5, 'credential' => $credential,
+                ];
+            } else {
+                $_SESSION['auth'] = true;
+                $_SESSION['credential'] = $credential;
+            }
+            rp_redirect();
         }
         if (!rp_auth()) { http_response_code(403); throw new InvalidArgumentException('Sign in to continue.'); }
         if ($action==='logout') { $_SESSION=[]; setcookie(session_name(),'', ['expires'=>time()-3600,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Strict']);session_destroy();rp_redirect(); }
@@ -104,7 +139,12 @@ function rp_hidden(string $action): void { echo '<input type="hidden" name="csrf
 ?><!doctype html><html lang="en-UG"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Content management | RisePath</title><link rel="stylesheet" href="assets/site.css?v=6"><link rel="stylesheet" href="assets/admin.css?v=6"></head><body class="admin-body"><header class="admin-header"><a href="index.html" class="brand"><img src="assets/risepath-mark.png" width="42" height="42" alt=""><span><strong>RisePath</strong><small>CONTENT MANAGEMENT</small></span></a><div class="admin-actions"><a href="updates.php">View public updates</a><?php if(rp_auth()): ?><a href="admin.php">Content</a><a href="admin.php?view=inquiries">Partnership inbox</a><form method="post"><?php rp_hidden('logout'); ?><button class="admin-link" type="submit">Sign out</button></form><?php endif; ?></div></header>
 <main class="admin-main"><?php if($error): ?><p class="admin-alert error" role="alert"><?=rp_e($error)?></p><?php endif; ?><?php if($notice): ?><p class="admin-alert" role="status"><?=rp_e($notice)?></p><?php endif; ?>
 <?php if(!rp_auth()): ?><section class="admin-panel login-panel"><h1><?=$data['admin']===null?'Set up your administrator':'Sign in'?></h1>
-<?php if($data['admin']===null&&strlen($config['setup_token'])<32): ?><p>First set a secure setup token in the private CMS configuration file using cPanel, then reload this page.</p><?php else: ?><form method="post" class="admin-form"><?php rp_hidden($data['admin']===null?'setup':'login'); ?><?php if($data['admin']===null): ?><label>Private setup token<input name="setup_token" type="password" required autocomplete="off"></label><p>Choose a unique username and a password of at least 14 characters (maximum 72 bytes).</p><?php endif; ?><label>Username<input name="username" required autocomplete="username" maxlength="64"></label><label>Password<input type="password" name="password" required autocomplete="<?=$data['admin']===null?'new-password':'current-password'?>" maxlength="72"></label><button class="button" type="submit"><?=$data['admin']===null?'Create administrator':'Sign in'?></button></form><?php endif; ?></section>
+<?php if(isset($_SESSION['otp'])): ?>
+<form method="post" class="admin-form"><?php rp_hidden('verify_sms'); ?>
+<label>SMS verification code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+<p>Enter the six digits sent to the administrator phone within five minutes.</p>
+<button class="button" type="submit">Verify and sign in</button></form>
+<?php elseif($data['admin']===null&&strlen($config['setup_token'])<32): ?><p>First set a secure setup token in the private CMS configuration file using cPanel, then reload this page.</p><?php else: ?><form method="post" class="admin-form"><?php rp_hidden($data['admin']===null?'setup':'login'); ?><?php if($data['admin']===null): ?><label>Private setup token<input name="setup_token" type="password" required autocomplete="off"></label><p>Choose a unique username and a password of at least 14 characters (maximum 72 bytes).</p><?php endif; ?><label>Username<input name="username" required autocomplete="username" maxlength="64"></label><label>Password<input type="password" name="password" required autocomplete="<?=$data['admin']===null?'new-password':'current-password'?>" maxlength="72"></label><button class="button" type="submit"><?=$data['admin']===null?'Create administrator':'Sign in'?></button></form><?php endif; ?></section>
 <?php elseif($inbox): ?><div class="admin-heading"><div><h1>Partnership inbox</h1><p>Private inquiries received from the public form. Email acceptance is not confirmation of delivery.</p></div><a class="button" href="admin.php">Content dashboard</a></div><section class="admin-panel"><?php if(!$data['inquiries']): ?><p>No inquiries have been received.</p><?php else: ?><?php foreach(array_reverse($data['inquiries'],true) as $entry): ?><article class="inbox-entry"><div class="inbox-heading"><div><span class="admin-status"><?=rp_e(ucfirst($entry['status']))?> · <?=rp_e(rp_date($entry['received_at']))?></span><h2><?=rp_e($entry['organisation_name'])?></h2></div><span class="inbox-mail">Notification: <?=rp_e($entry['mail_status'])?></span></div><dl class="inbox-fields"><div><dt>Name</dt><dd><?=rp_e($entry['full_name'])?></dd></div><div><dt>Email</dt><dd><a href="mailto:<?=rp_e($entry['work_email'])?>"><?=rp_e($entry['work_email'])?></a></dd></div><div><dt>Category</dt><dd><?=rp_e($entry['partner_category'])?></dd></div><div><dt>Thematic area</dt><dd><?=rp_e($entry['thematic_area'])?></dd></div></dl><h3>Proposal</h3><p class="inbox-proposal"><?=nl2br(rp_e($entry['proposal_summary']))?></p><div class="admin-actions"><?php if($entry['status']==='new'): ?><form method="post"><?php rp_hidden('inquiry-review'); ?><input type="hidden" name="id" value="<?=rp_e($entry['id'])?>"><button class="admin-link" type="submit">Mark reviewed</button></form><?php endif; ?><details><summary>Delete inquiry</summary><form method="post"><?php rp_hidden('inquiry-delete'); ?><input type="hidden" name="id" value="<?=rp_e($entry['id'])?>"><label><input type="checkbox" name="confirm" value="yes" required> Confirm permanent deletion</label><button class="admin-danger" type="submit">Delete</button></form></details></div></article><?php endforeach; ?><?php endif; ?></section>
 <?php elseif($editing): ?><a class="text-link" href="admin.php">← Back to content</a><section class="admin-panel"><h1><?=empty($edit['id'])?'Create content':'Edit content'?></h1><form class="admin-form" method="post"><?php rp_hidden('save'); ?><input type="hidden" name="id" value="<?=rp_e($edit['id']??'')?>"><label>Title<input name="title" maxlength="180" required value="<?=rp_e($edit['title']??'')?>"></label><div class="admin-fields"><label>Content type<select name="type"><?php foreach(rp_types() as $key=>$name): ?><option value="<?=rp_e($key)?>" <?=($edit['type']??'')===$key?'selected':''?>><?=rp_e($name)?></option><?php endforeach; ?></select></label><label>Thematic area<select name="area"><option value="">General</option><?php foreach(rp_areas() as $key=>$name): ?><option value="<?=rp_e($key)?>" <?=($edit['area']??'')===$key?'selected':''?>><?=rp_e($name)?></option><?php endforeach; ?></select></label></div><label>Summary (10–500 bytes)<textarea name="summary" rows="3" maxlength="500" required><?=rp_e($edit['summary']??'')?></textarea></label><label>Full text (20–40,000 bytes)<textarea name="body" rows="12" maxlength="40000" required><?=rp_e($edit['body']??'')?></textarea></label><label>Optional resource link (HTTPS)<input name="resource" type="url" maxlength="1500" value="<?=rp_e($edit['resource']??'')?>"></label><label>Status<select name="status"><option value="draft">Draft (private)</option><option value="published" <?=($edit['status']??'')==='published'?'selected':''?>>Published (public)</option></select></label><button class="button" type="submit">Save content</button></form></section>
 <?php else: ?><div class="admin-heading"><div><h1>Content dashboard</h1><p>Manage projects, news and publications.</p></div><a href="admin.php?new=1" class="button">Create content</a></div><div class="admin-stats"><?php foreach(rp_types() as $key=>$name): ?><div><span><?=rp_e($name)?></span><strong><?=count(array_filter($data['posts'],fn($p)=>$p['type']===$key))?></strong></div><?php endforeach; ?></div><section class="admin-panel"><h2>All content</h2><?php if(!$data['posts']): ?><p>No content yet. Create your first entry and save it as a draft or publish it.</p><?php else: ?><div class="admin-table-wrap"><table><thead><tr><th>Title</th><th>Type</th><th>Status</th><th>Actions</th></tr></thead><tbody><?php foreach(array_reverse($data['posts'],true) as $p): ?><tr><td><?=rp_e($p['title'])?></td><td><?=rp_e(rp_types()[$p['type']])?></td><td><span class="admin-status"><?=rp_e(ucfirst($p['status']))?></span></td><td><div class="admin-actions"><a href="admin.php?edit=<?=rp_e($p['id'])?>">Edit</a><?php if($p['status']==='published'): ?><a href="<?=rp_e(rp_url($p))?>">View</a><?php endif; ?><details><summary>Delete</summary><form method="post"><?php rp_hidden('delete'); ?><input type="hidden" name="id" value="<?=rp_e($p['id'])?>"><label><input type="checkbox" name="confirm" value="yes" required> Confirm permanent deletion</label><button type="submit" class="admin-danger">Delete entry</button></form></details></div></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?></section><section class="admin-panel"><details><summary>Change administrator password</summary><form class="admin-form" method="post"><?php rp_hidden('password'); ?><label>Current password<input type="password" name="current_password" autocomplete="current-password" required></label><label>New password<input type="password" name="new_password" autocomplete="new-password" minlength="14" maxlength="72" required></label><button type="submit" class="button">Change password</button></form></details></section><?php endif; ?></main></body></html>

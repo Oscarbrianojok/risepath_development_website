@@ -58,7 +58,7 @@ function singleLine(string $name, int $max): string
     if ($v === '' || textLength($v) > $max || preg_match('/[\x00-\x1F\x7F]/u', $v)) {
         respond(422, false, 'Please complete all required fields with valid information.');
     }
-    return strip_tags($v);
+    return trim(strip_tags($v));
 }
 
 function allowedEmail(string $email): bool
@@ -162,7 +162,36 @@ try {
     // or encourage a visitor to submit the same proposal again.
     $mailStatus='failed';
     try {
-        if (@mail($recipient, 'RisePath: New partnership inquiry', $body, $headers)) $mailStatus='accepted';
+        $subject = 'RisePath: New partnership inquiry';
+        $transport = $config['transport'] ?? 'mail';
+        if ($transport === 'smtp') {
+            if (empty($config['smtp_host']) || empty($config['smtp_username']) || ($config['smtp_password'] ?? '') === '') {
+                throw new RuntimeException('Incomplete SMTP settings');
+            }
+            foreach (['Exception', 'SMTP', 'PHPMailer'] as $class) {
+                require_once $privateDirectory . '/risepath-phpmailer/' . $class . '.php';
+            }
+            $mailer = new \PHPMailer\PHPMailer\PHPMailer(true);
+            $mailer->isSMTP();
+            $mailer->Host = $config['smtp_host'];
+            $mailer->Port = 465;
+            $mailer->SMTPSecure = 'ssl';
+            $mailer->SMTPAuth = true;
+            $mailer->Username = $config['smtp_username'];
+            $mailer->Password = $config['smtp_password'];
+            $mailer->Timeout = 8;
+            $mailer->CharSet = 'UTF-8';
+            $mailer->Encoding = 'base64';
+            $mailer->setFrom($sender, 'RisePath Website');
+            $mailer->addAddress($recipient);
+            $mailer->addReplyTo($email);
+            $mailer->Subject = $subject;
+            $mailer->Body = $body;
+            if ($mailer->send()) $mailStatus = 'accepted';
+        } elseif ($transport === 'mail') {
+            $headers['Content-Transfer-Encoding'] = 'base64';
+            if (mail($recipient, $subject, chunk_split(base64_encode($body)), $headers)) $mailStatus = 'accepted';
+        }
     } catch (Throwable $e) { error_log('RisePath mail transport unavailable'); }
     try { rp_inquiry_mail_status($inquiryId,$mailStatus); }
     catch (Throwable $e) { error_log('RisePath inquiry notification status could not be saved'); }
