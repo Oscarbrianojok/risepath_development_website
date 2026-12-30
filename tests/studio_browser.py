@@ -19,8 +19,8 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     server=subprocess.Popen(['php','-S',host,'-t',str(site/'public_html'),str(root/'tests/router.php')],stderr=subprocess.DEVNULL)
     try:
         browser=pw.chromium.launch()
-        page=browser.new_page()
-        page.set_default_timeout(6000)
+        page=browser.new_page(reduced_motion='reduce')
+        page.set_default_timeout(20000)
         page.route('https://**',lambda r:r.abort())
         page.on('pageerror',lambda e:print('Browser error',e))
         base='http://'+host
@@ -31,7 +31,11 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         page.locator('a[href*="view=studio"]').first.click()
         page.on('dialog',lambda d:d.accept())
         frame=page.frame_locator('iframe')
-        frame.locator('h1 [data-field]').first.click()
+        # Wait for the iframe load handler to attach editing controls before clicking.
+        page.locator('#field option').first.wait_for(state='attached')
+        heading=frame.locator('h1 [data-field]').first
+        heading.click()
+        assert page.locator('#field').input_value()==heading.get_attribute('data-field')
         page.locator('#controls textarea').fill('New heading & <safe>')
         page.locator('#kind').select_option('section')
         page.locator('input[type=color]').fill('#f3f4f5')
