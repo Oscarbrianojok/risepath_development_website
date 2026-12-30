@@ -5,7 +5,7 @@ This release is designed for a GitHub source repository and a PHP-capable host s
 ## 1. Verify before launch
 
 - Confirm domain `risepathdevelopment.org` resolves to the correct hosting account and SSL is available.
-- Confirm the general mailbox `info@risepathdevelopment.org` and partnership mailbox `partnership@risepathdevelopment.org` exist, receive messages and have SPF/DKIM correctly configured. Configure DMARC as appropriate for the organisation.
+- Confirm the general mailbox `info@risepathdevelopment.org` and partnership mailbox `partnerships@risepathdevelopment.org` exist, receive messages and have SPF/DKIM correctly configured. Configure DMARC as appropriate for the organisation.
 - Confirm the legal organisation classification, actual contact information, authorised logo and imagery. Schema currently uses Organization, not NGO, because NGO status has not been verified.
 - Review the website's privacy notice with the organisation and specify an approved process for inquiry retention, mailbox copies and backup deletion. No statutory compliance claim has been made.
 - Enable PHP 8.1 or newer (prefer 8.3+ where supported), with sessions, JSON, password hashing, file locking and local mail transport. No MySQL required.
@@ -42,7 +42,7 @@ The primary domain may use `/home/ACCOUNT/public_html`. Confirm the actual docum
 
 The private mail config is prefilled with the approved partnership address as recipient and sender, and the official domain as origin. The visitor's validated email is the Reply-To address. The form saves the validated inquiry to the private inbox BEFORE attempting a notification. If local mail fails, the inquiry remains available in the dashboard.
 
-- Verify PHP mail() is supported and authorised by the host to send from `partnership@risepathdevelopment.org`. Check the recipient mailbox and spam folder using a harmless, clearly labelled test submission.
+- Verify PHP mail() is supported and authorised by the host to send from `partnerships@risepathdevelopment.org`. Check the recipient mailbox and spam folder using a harmless, clearly labelled test submission.
 - If local mail is disabled or unreliable, the inbox remains usable, but switch to the bundled authenticated SMTP option below before relying on notification delivery. No SMTP passwords or third-party mail service credentials are in this repository.
 - Do not add mail passwords in HTML, JavaScript, GitHub or publicly visible configuration.
 - Test valid inquiry, invalid email, missing inputs, too-short proposal, honeypot, direct GET (405), cross-site POST (403), and throttling (429 after five valid submissions per client during a 15-minute window). Confirm records remain private and can be reviewed/deleted.
@@ -117,7 +117,7 @@ Without Terminal: File Manager ? Settings ? Show Hidden Files. Extract in an emp
 
 3. The prelaunch lookup showed Namecheap BasicDNS and eforward MX records. Inventory forwarding aliases and recreate required destinations first. In Namecheap Domain List ? Manage ? Advanced DNS ? Mail Settings switch Email Forwarding to Custom MX using the hosting account values when the new mailboxes are ready. Recheck DNS before making changes. Edit TXT records under Host Records; replace forwarding-only SPF when forwarding is retired.
 
-Email Accounts ? Create both info and partnership under risepathdevelopment.org. Set independent strong passwords. For these cPanel-hosted mailboxes only, Email Routing ? select domain ? Local Mail Exchanger ? Change. In Zone Editor or authoritative external DNS, use Namecheap's assigned hosting MX target and priority (not an IP or CNAME); verify its A record. Do not switch an existing external mail provider without migrating mail first.
+Email Accounts ? Create info, partnerships and edmond.bradley under risepathdevelopment.org. Set independent strong passwords. For these cPanel-hosted mailboxes only, Email Routing ? select domain ? Local Mail Exchanger ? Change. In Zone Editor or authoritative external DNS, use Namecheap's assigned hosting MX target and priority (not an IP or CNAME); verify its A record. Do not switch an existing external mail provider without migrating mail first.
 4. Email Deliverability ? Manage ? copy the exact suggested SPF TXT at the apex and DKIM TXT at the displayed selector (usually default._domainkey). Use Repair only where cPanel controls DNS. Merge authorised senders into ONE SPF record; never publish a second SPF. DKIM keys and SPF addresses depend on the account. Both mailboxes share these records. Add one TXT at _dmarc (TTL 3600) if absent:
 ~~~text
 v=DMARC1; p=none; rua=mailto:info@risepathdevelopment.org; adkim=r; aspf=r
