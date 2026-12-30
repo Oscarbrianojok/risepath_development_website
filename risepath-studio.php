@@ -43,14 +43,23 @@ function studio_run(array $data): never {
     $page=$_GET['page']??'index.html';
     if (!in_array($page,$pages,true)) {http_response_code(404);exit;}
     $fields=[];
+    $super=rp_super($data);
+    $key=hash('sha256',rp_user().'|page|'.$page);
+    $proposal=$data['reviews'][$key]??null;
+    if (!$super) {
+        foreach (['shared',$page] as $scope) {
+            unset($data['design'][$scope]['draft']);
+            if (isset($proposal['payload'][$scope])) $data['design'][$scope]['draft']=$proposal['payload'][$scope];
+        }
+    }
     $values=rp_design($data,$page,true);
     $preview=rp_render(file_get_contents(__DIR__.'/public_html/'.$page),$page,$values,$fields,true);
-    $revision=static fn($d)=>hash('sha256',rp_json([$d['design']['shared']??[],$d['design'][$page]??[]]));
+    $revision=static fn($d)=>!$super?hash('sha256',rp_base($d,'page',$page).($d['reviews'][$key]['version']??'')):hash('sha256',rp_json([$d['design']['shared']??[],$d['design'][$page]??[]]));
     if ($_SERVER['REQUEST_METHOD']==='POST') {
         if (!hash_equals($_SESSION['csrf'],rp_input('csrf'))) studio_json(['error'=>'Session expired. Sign in again.'],403);
         $action=rp_input('action');
         if ($action==='upload') studio_json(['url'=>studio_upload()]);
-        if (!in_array($action,['draft','publish','discard','restore'],true)) studio_json(['error'=>'Invalid action'],422);
+        if (!in_array($action,$super?['draft','publish','discard','restore']:['draft','submit','discard'],true)) studio_json(['error'=>'Action not permitted.'],403);
         $changes=json_decode(rp_input('changes'),true);
         if (!is_array($changes)) studio_json(['error'=>'Invalid changes'],422);
         foreach ($changes as $key=>$v) {
@@ -66,14 +75,21 @@ function studio_run(array $data): never {
             };
             if (!$ok) studio_json(['error'=>'Check the value for '.$fields[$key][1]],422);
         }
-        $saved=rp_store(function($d)use($revision,$page,$action,$changes,$fields) {
+        $saved=rp_store(function($d)use($revision,$page,$action,$changes,$fields,$super,$key) {
+            rp_check_user($d,$super);
             if (!hash_equals($revision($d),rp_input('revision'))) throw new InvalidArgumentException('Another edit was saved. Reload before continuing.');
+            if (!$super && $action==='discard') {unset($d['reviews'][$key]);return $d;}
+            $payload=[];
             foreach (['shared',$page] as $scope) {
                 $row=$d['design'][$scope]??[];
-                $next=$row['draft']??$row['live']??[];
+                $next=($super?$row['draft']??null:$d['reviews'][$key]['payload'][$scope]??null)??$row['live']??[];
                 foreach ($changes as $key=>$v) {
                     if (!str_starts_with($key,$scope.':')) continue;
                     if ($v===$fields[$key][2]) unset($next[$key]); else $next[$key]=$v;
+                }
+                if (!$super) {
+                    if ($next!==($row['live']??[])) $payload[$scope]=$next;
+                    continue;
                 }
                 if ($action==='discard') unset($row['draft']);
                 elseif ($action==='restore') {
@@ -88,12 +104,17 @@ function studio_run(array $data): never {
                 else unset($row['draft']);
                 $d['design'][$scope]=$row;
             }
+            if (!$super) {
+                if (!$payload) throw new InvalidArgumentException('Make a change before submitting.');
+                rp_propose($d,'page',$page,$payload,$action==='submit');
+            }
             return $d;
         });
         studio_json(['revision'=>$revision($saved)]);
     }
     $draft=isset($data['design'][$page]['draft'])||isset($data['design']['shared']['draft']);
     $previous=isset($data['design'][$page]['previous'])||isset($data['design']['shared']['previous']);
+    if (!$super) $previous=false;
     $token=$_SESSION['csrf'];
     $version=$revision($data);
     require __DIR__.'/risepath-studio-view.php';

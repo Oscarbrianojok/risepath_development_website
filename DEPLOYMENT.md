@@ -20,7 +20,7 @@ The primary domain may use `/home/ACCOUNT/public_html`. Confirm the actual docum
 2. In a private directory immediately ABOVE the document root, copy the risepath-phpmailer directory and these private files:
    - `risepath-cms-core.php`
    - `risepath-cms-shell.php`
-   - risepath-editor.php, risepath-studio.php and risepath-studio-view.php
+   - risepath-editor.php, risepath-team.php, risepath-studio.php and risepath-studio-view.php
    - `risepath-cms-config.example.php`
    - `risepath-mail-config.example.php`
 3. Copy the two example files to `risepath-cms-config.php` and `risepath-mail-config.php` in that SAME private directory. Do not rename/remove the examples: safe defaults are read from them if an actual config is absent. Keep actual configs out of Git. Use owner-only read/write permissions where the host permits (600 for configs, 700 for the runtime data folder).
@@ -37,7 +37,7 @@ The primary domain may use `/home/ACCOUNT/public_html`. Confirm the actual docum
 3. Enter the private token, choose a username and create a strong 14–72-byte administrator password. Once the administrator exists, immediately remove the setup token from the private config (set it back to an empty string).
 4. The dashboard manages projects, news and publications. Choose a type, thematic area (optional), title, summary and full body; optionally add an HTTPS resource URL. Draft items are private. Published entries appear in Updates, individual article pages, the latest three homepage updates, site-wide search (latest 200 published entries) and the dynamic sitemap.
 5. Open **Partnership inbox** to view, mark reviewed or delete submissions. Notification status is pending, accepted by the configured mail transport, or failed. Accepted does not guarantee delivery. The inbox is limited to 500 records; routinely review and remove entries under the organisation's retention policy.
-6. Use the password change feature and sign out when finished. Admin sessions expire after 30 minutes of inactivity; changing the password invalidates other sessions on their next request. No public registration, multi-user roles, media upload or self-service password reset is included. A trusted hosting administrator can assist with controlled recovery. Do not send your credentials in chat or email.
+6. Use the password change feature and sign out when finished. Admin sessions expire after 30 minutes of inactivity; changing the password invalidates other sessions on their next request. No public registration or self-service password reset is included. A trusted hosting administrator can assist with controlled recovery. Do not send your credentials in chat or email.
 
 ## 4. Configure mail and verify inquiries
 
@@ -173,3 +173,20 @@ Load previous version creates a draft for the page and shared settings; review i
 before publishing. Drafts, published values and history are stored with CMS data.
 Back up the whole private directory including images. Source updates must preserve
 the original template text for field matching; check edited pages after template changes.
+
+## Team accounts and approvals
+
+The initial account retains full access as a super admin. Sign in again after the upgrade.
+On the dashboard, expand Manage administrators to add an Admin or Super admin.
+Use a unique password per person and deliver it privately. Each person changes their own
+password on the dashboard. Every super admin has the same publishing and account powers.
+Only super admins can access inquiries or delete published content.
+
+Admins save personal drafts or submit entries and visual edits for approval. For articles,
+choose Submit for approval under Status and save. For pages, use Submit for approval in
+the editor. Saving as a draft again removes the work from review. Super admins expand an
+item under Awaiting approval, then approve and publish or return it with a note.
+Submissions include shared changes for that page. Stale approvals are refused. Resolve
+conflicting super-admin drafts before approving. If the live original changed, copy the
+proposed changes, discard the outdated submission and reapply them to the new version.
+The optional Brevo setting uses one shared phone, not individual factors for team members.

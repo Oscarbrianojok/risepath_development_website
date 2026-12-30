@@ -8,7 +8,7 @@ with ZipFile(release, 'w', ZIP_DEFLATED) as archive:
         for file in sorted((root / folder).rglob('*')):
             if file.is_file():
                 archive.write(file, file.relative_to(root))
-    for name in ('risepath-cms-core.php', 'risepath-cms-shell.php','risepath-editor.php','risepath-studio.php','risepath-studio-view.php'):
+    for name in ('risepath-cms-core.php', 'risepath-cms-shell.php','risepath-team.php','risepath-editor.php','risepath-studio.php','risepath-studio-view.php'):
         archive.write(root / name, name)
     for kind in ('cms', 'mail'):
         template = f'risepath-{kind}-config.example.php'

@@ -25,7 +25,7 @@ def csrf(body):
 
 with TemporaryDirectory(prefix='risepath-tests-') as td:
     root=Path(td);shutil.copytree(ROOT/'public_html',root/'public_html')
-    for file in ['risepath-cms-core.php','risepath-cms-shell.php','risepath-editor.php','risepath-studio.php','risepath-studio-view.php','risepath-cms-config.example.php','risepath-mail-config.example.php']:
+    for file in ['risepath-cms-core.php','risepath-cms-shell.php','risepath-team.php','risepath-editor.php','risepath-studio.php','risepath-studio-view.php','risepath-cms-config.example.php','risepath-mail-config.example.php']:
         shutil.copy2(ROOT/file,root/file)
     # Replace only the external transport in the isolated copy. Never send an SMS.
     core=root/'risepath-cms-core.php'
@@ -64,6 +64,45 @@ with TemporaryDirectory(prefix='risepath-tests-') as td:
         code,body=public.call('/updates.php?post='+pid);assert code==200 and 'Temporary test project' in body
         assert pid in public.call('/content-feed.php')[1]
         assert pid in public.call('/sitemap.php')[1]
+        def submit(who,**fields):
+            token=csrf(who.call('/admin.php')[1])
+            return who.call('/admin.php',dict(csrf=token,**fields))[0]
+        def state_now():
+            return json.loads((root/'risepath-private-data/content.json').read_text())
+        second=Client(port);editor=Client(port)
+        pw=secrets.token_hex(15)
+        assert submit(client,action='create_user',role='super',username='second',password=pw)==303
+        assert submit(second,action='login',username='second',password=pw)==303
+        assert submit(second,action='create_user',role='admin',username='writer',password=pw)==303
+        assert submit(editor,action='login',username='writer',password=pw)==303
+        assert submit(editor,action='create_user',role='super',username='blocked',password=pw)==403
+        assert submit(editor,action='delete',id=pid,confirm='yes')==403
+        proposed=dict(post,title='Revised title for review')
+        proposed.pop('csrf')
+        assert submit(editor,**proposed)==403
+        proposed['status']='submit'
+        assert submit(editor,**proposed)==303
+        assert 'Revised title' not in public.call('/updates.php?post='+pid)[1]
+        key,r=next(iter(state_now()['reviews'].items()))
+        assert submit(editor,action='approve',review=key,version=r['version'])==403
+        assert submit(second,action='return_work',review=key,version=r['version'],note='Improve the title')==303
+        assert 'Improve the title' in editor.call('/admin.php')[1]
+        assert submit(editor,**proposed)==303
+        assert submit(second,action='approve',review=key,version=r['version'])!=303
+        assert submit(second,action='approve',review=key,version=state_now()['reviews'][key]['version'])==303
+        assert 'Revised title' in public.call('/updates.php?post='+pid)[1]
+        url='/admin.php?view=studio'
+        view=editor.call(url)[1]
+        info=json.loads(re.search(r'id="state">(.*?)</script>',view,re.S)[1])
+        params=dict(csrf=info['token'],revision=info['version'],changes=json.dumps({'shared:color:forest':'#234abc'}))
+        assert editor.call(url,dict(params,action='publish'))[0]==403
+        assert editor.call(url,dict(params,action='submit'))[0]==200
+        assert '#234abc' not in public.call('/')[1]
+        key,r=next(iter(state_now()['reviews'].items()))
+        assert 'Approve and publish' in client.call('/admin.php')[1]
+        assert submit(client,action='approve',review=key,version=r['version'])==303
+        assert '#234abc' in public.call('/')[1]
+        print('PASS: delegated super admin, blocked escalation, post and visual approvals, feedback and stale reviews.')
         post['status']='draft';assert client.call('/admin.php',post)[0]==303
         assert pid not in public.call('/content-feed.php')[1]
         assert public.call('/updates.php?post='+pid)[0]==404
