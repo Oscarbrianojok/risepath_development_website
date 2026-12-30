@@ -27,12 +27,16 @@ with TemporaryDirectory(prefix='risepath-tests-') as td:
     root=Path(td);shutil.copytree(ROOT/'public_html',root/'public_html')
     for file in ['risepath-cms-core.php','risepath-cms-shell.php','risepath-cms-config.example.php','risepath-mail-config.example.php']:
         shutil.copy2(ROOT/file,root/file)
+    # Replace only the external transport in the isolated copy. Never send an SMS.
+    core=root/'risepath-cms-core.php'
+    core.write_text(core.read_text(encoding='utf8').replace('function rp_send_login_sms(', 'function rp_unused_sms(')
+                    + "\nfunction rp_send_login_sms(array $config,string $code): void { file_put_contents(__DIR__.'/test-code', $code); }\n", encoding='utf8')
     secret=secrets.token_hex(24)
     cfg=(root/'risepath-cms-config.example.php').read_text().replace("'setup_token' => ''","'setup_token' => '"+secret+"'")
     (root/'risepath-cms-config.php').write_text(cfg)
     with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
     log=(root/'php.log').open('w+')
-    process=subprocess.Popen(['php','-d','disable_functions=mail','-d','display_errors=0','-S',f'127.0.0.1:{port}','-t',str(root/'public_html'),str(ROOT/'tests/router.php')],stdout=log,stderr=log)
+    process=subprocess.Popen(['php','-d','disable_functions=mail','-d','opcache.enable_cli=0','-d','display_errors=0','-S',f'127.0.0.1:{port}','-t',str(root/'public_html'),str(ROOT/'tests/router.php')],stdout=log,stderr=log)
     try:
         client=Client(port);public=Client(port)
         for _ in range(50):
@@ -83,10 +87,6 @@ with TemporaryDirectory(prefix='risepath-tests-') as td:
         assert len(json.loads((root/'risepath-private-data/content.json').read_text())['inquiries'])==4
         assert client.call('/admin.php',dict(action='logout',csrf=csrf(body)))[0]==303
         assert 'Sign in' in client.call('/admin.php')[1]
-        # Replace only the external transport in the isolated copy. Never send an SMS.
-        core=root/'risepath-cms-core.php'
-        core.write_text(core.read_text(encoding='utf8').replace('function rp_send_login_sms(', 'function rp_unused_sms(')
-                        + "\nfunction rp_send_login_sms(array $config,string $code): void { file_put_contents(__DIR__.'/test-code', $code); }\n", encoding='utf8')
         (root/'risepath-cms-config.php').write_text(cfg.replace("'brevo_sms_enabled' => false","'brevo_sms_enabled' => true"))
         _,body=client.call('/admin.php')
         assert client.call('/admin.php',dict(action='login',csrf=csrf(body),username='release_test',password=password))[0]==303
