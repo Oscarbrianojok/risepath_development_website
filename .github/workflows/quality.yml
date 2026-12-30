@@ -11,12 +11,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install PHP CLI
-        run: sudo apt-get update && sudo apt-get install -y php-cli
+        run: sudo apt-get update && sudo apt-get install -y php-cli php-xml php-gd
       - name: Validate static source and links
         run: python3 tests/check_source.py
       - name: Check JavaScript syntax
         run: |
           node --check public_html/assets/main.js
+          node --check public_html/assets/studio.js
           node --check public_html/assets/search-index.js
       - name: Validate PHP syntax
         run: find . -type f -name '*.php' -print0 | xargs -0 -n1 php -l
@@ -26,6 +27,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y php-cli php-xml php-gd
       - name: Install browser test runner
         run: |
           python3 -m venv .browser-venv
@@ -34,6 +36,7 @@ jobs:
       - name: Check responsive layouts and interactions
         run: .browser-venv/bin/python tests/browser_smoke.py
 
+      - run: .browser-venv/bin/python tests/studio_browser.py
   release:
     needs: [validate, browser]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

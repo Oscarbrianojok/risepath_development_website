@@ -25,7 +25,7 @@ def csrf(body):
 
 with TemporaryDirectory(prefix='risepath-tests-') as td:
     root=Path(td);shutil.copytree(ROOT/'public_html',root/'public_html')
-    for file in ['risepath-cms-core.php','risepath-cms-shell.php','risepath-cms-config.example.php','risepath-mail-config.example.php']:
+    for file in ['risepath-cms-core.php','risepath-cms-shell.php','risepath-editor.php','risepath-studio.php','risepath-studio-view.php','risepath-cms-config.example.php','risepath-mail-config.example.php']:
         shutil.copy2(ROOT/file,root/file)
     # Replace only the external transport in the isolated copy. Never send an SMS.
     core=root/'risepath-cms-core.php'

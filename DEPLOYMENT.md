@@ -17,9 +17,10 @@ Use cPanel File Manager or your normal secure deployment method. Back up any exi
 The primary domain may use `/home/ACCOUNT/public_html`. Confirm the actual document root in cPanel > Domains before copying.
 
 1. Upload the **contents of this repository's public_html/** into the domain document root, including `.htaccess` and the assets folder. Preserve relative paths. Do not put the repository root, tests, Git history, private config or ZIP itself into the public directory.
-2. In a private directory immediately ABOVE the document root, copy the risepath-phpmailer directory and these four files:
+2. In a private directory immediately ABOVE the document root, copy the risepath-phpmailer directory and these private files:
    - `risepath-cms-core.php`
    - `risepath-cms-shell.php`
+   - risepath-editor.php, risepath-studio.php and risepath-studio-view.php
    - `risepath-cms-config.example.php`
    - `risepath-mail-config.example.php`
 3. Copy the two example files to `risepath-cms-config.php` and `risepath-mail-config.php` in that SAME private directory. Do not rename/remove the examples: safe defaults are read from them if an actual config is absent. Keep actual configs out of Git. Use owner-only read/write permissions where the host permits (600 for configs, 700 for the runtime data folder).
@@ -113,7 +114,7 @@ php -l risepath-cms-config.php
 php -l risepath-mail-config.php
 )
 ~~~
-Without Terminal: File Manager ? Settings ? Show Hidden Files. Extract in an empty private staging folder in Home. Copy the six root PHP files and risepath-phpmailer into Home (preserve existing private configs), create risepath-private-data in Home, and copy the contents of staged public_html including .htaccess into the actual document root. Use Change Permissions as above. Keep cPanel's own document-root permissions. Remove the staging copy and archive after verification. To roll back, restore the saved public files and matching code/configs from the private backup; preserve new inquiries and reconcile any data changes before restoring storage.
+Without Terminal: File Manager ? Settings ? Show Hidden Files. Extract in an empty private staging folder in Home. Copy all root PHP files from the release and risepath-phpmailer into Home (preserve existing private configs), create risepath-private-data in Home, and copy the contents of staged public_html including .htaccess into the actual document root. Use Change Permissions as above. Keep cPanel's own document-root permissions. Remove the staging copy and archive after verification. To roll back, restore the saved public files and matching code/configs from the private backup; preserve new inquiries and reconcile any data changes before restoring storage.
 
 3. The prelaunch lookup showed Namecheap BasicDNS and eforward MX records. Inventory forwarding aliases and recreate required destinations first. In Namecheap Domain List ? Manage ? Advanced DNS ? Mail Settings switch Email Forwarding to Custom MX using the hosting account values when the new mailboxes are ready. Recheck DNS before making changes. Edit TXT records under Host Records; replace forwarding-only SPF when forwarding is retired.
 
@@ -158,3 +159,17 @@ and allow five guesses. SMS requests use the existing eight-attempt per-IP limit
 over 15 minutes. Delivery failures block new logins when enabled. To recover
 through cPanel, set the flag to false privately, correct the settings and re-enable.
 SMS is separate from partnership mail. No visitor phone numbers go to Brevo.
+
+## Visual website editor
+
+Enable PHP DOM and GD. Keep the release rewrite rules for / and .html pages.
+Sign in at /admin.php and choose Edit website. Pick a page and select a field
+in the preview or sidebar. Use Links to edit destinations separately from labels.
+Use Sections to hide or show top-level sections or change their backgrounds.
+The editor previews layout without scripts; test interactive behaviour on the live page.
+Photo replacements are re-encoded as JPEG (opaque white behind transparency).
+Save draft is private. Publish includes site-wide header, footer and palette drafts.
+Load previous version creates a draft for the page and shared settings; review it
+before publishing. Drafts, published values and history are stored with CMS data.
+Back up the whole private directory including images. Source updates must preserve
+the original template text for field matching; check edited pages after template changes.

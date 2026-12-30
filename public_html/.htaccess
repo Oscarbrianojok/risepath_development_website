@@ -3,6 +3,9 @@ RewriteCond %{HTTPS} !=on [OR]
 RewriteCond %{HTTP_HOST} !^risepathdevelopment\.org$
 RewriteRule ^ https://risepathdevelopment.org%{REQUEST_URI} [R=308,L,NE]
 
+RewriteRule ^$ page.php [END]
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^[a-z0-9-]+\.html$ page.php [END]
 DirectoryIndex index.html
 Options -Indexes
 ErrorDocument 404 /404.html

@@ -4,6 +4,8 @@ ini_set('display_errors','0');
 header('Cache-Control: no-cache, must-revalidate');
 require dirname(__DIR__).'/risepath-cms-core.php';
 require dirname(__DIR__).'/risepath-cms-shell.php';
+require dirname(__DIR__).'/risepath-editor.php';
+ob_start(static fn($html)=>rp_public_html($html,'updates.php'));
 try {$posts=rp_public();$base=rp_config()['site_url'];} catch(Throwable $e){error_log('RisePath content: '.$e->getMessage());http_response_code(503);header('Retry-After: 300');exit('Updates are temporarily unavailable. Please try again later.');}
 $id=is_string($_GET['post']??null)?$_GET['post']:'';
 $type=is_string($_GET['type']??null)?$_GET['type']:'';
