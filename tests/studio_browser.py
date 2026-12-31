@@ -93,6 +93,30 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         assert 'New heading' not in page.request.get(base+'/').text()
         assert '#d7efcb' not in page.request.get(base+'/theme.php').text()
         assert page.request.get(base+'/photo.php?id='+url).status==404
+        import json
+        image_id=secrets.token_hex(16)+'.jpg'
+        private=site/'risepath-private-data'
+        shutil.copy(site/'public_html/assets/hero.jpg',private/image_id)
+        (private/'portraits.json').write_text(json.dumps([image_id]))
+        page.goto(base+'/admin.php?view=studio&page=about.html')
+        page.locator('#field option').first.wait_for(state='attached')
+        page.locator('#kind').select_option('image')
+        page.locator('#field').select_option('about.html:portrait:ogwal-edmond-bradley')
+        page.locator('.portrait-options button').first.click()
+        page.locator('#kind').select_option('seo')
+        page.locator('#controls textarea').fill('Meet our team')
+        save('draft')
+        assert image_id not in page.request.get(base+'/about.html').text()
+        save('publish')
+        visitor=browser.new_page()
+        visitor.route('https://**',lambda r:r.abort())
+        visitor.goto(base+'/about.html')
+        assert visitor.locator('.team-portrait').get_attribute('src')=='photo.php?id='+image_id
+        assert visitor.title()=='Meet our team, RisePath Development Limited'
+        assert visitor.locator('meta[property="og:title"]').get_attribute('content')==visitor.title()
+        graph=json.loads(visitor.locator('script[type="application/ld+json"]').text_content())['@graph']
+        assert any(node.get('name')==visitor.title() for node in graph)
+        print('PASS: private portrait selection, public photo and synced search metadata.')
         print('PASS: visual editing, draft isolation, image, palette, publishing and restore.')
     finally:
         server.terminate()

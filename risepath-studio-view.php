@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Website editor, RisePath</title><link rel="stylesheet" href="assets/studio.css?v=8"><link rel="stylesheet" href="theme.php"></head>
+<title>Website editor, RisePath Development Limited</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&amp;display=swap"><link rel="stylesheet" href="assets/studio.css?v=9"><link rel="stylesheet" href="theme.php"><link rel="icon" href="assets/risepath-emblem.png"></head>
 <body>
 <header><a href="admin.php">&larr; Dashboard</a><strong>Website editor</strong>
 <span id="status" role="status"><?=!$super&&$proposal?rp_e($proposal['status']):($draft?'Draft saved':'Published version')?></span>
@@ -21,5 +21,5 @@
 </aside>
 <section><nav><button id="desktop" aria-pressed="true">Desktop</button><button id="mobile" aria-pressed="false">Mobile</button><a href="<?=rp_e($page)?>" target="_blank" rel="noopener">View live &nearr;</a></nav>
 <iframe title="Page preview" sandbox="allow-same-origin"></iframe></section></main>
-<script type="application/json" id="state"><?=rp_json(compact('fields','values','preview','token','version'))?></script>
-<script src="assets/studio.js?v=8"></script></body></html>
+<script type="application/json" id="state"><?=rp_json(compact('portraits','fields','values','preview','token','version'))?></script>
+<script src="assets/studio.js?v=9"></script></body></html>

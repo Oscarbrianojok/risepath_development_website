@@ -15,7 +15,7 @@ function respond(int $code, bool $success, string $message): never
     if (str_contains($accept,'text/html')&&!str_contains($accept,'application/json')) {
         header('Content-Type: text/html; charset=utf-8');
         $title=$success?'Inquiry received':'Unable to submit inquiry';
-        echo '<!doctype html><html lang="en-UG"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>'.htmlspecialchars($title,ENT_QUOTES,'UTF-8').', RisePath</title><link rel="stylesheet" href="assets/site.css?v=8"><link rel="stylesheet" href="theme.php"></head><body><main class="error-page"><div class="wrap"><h1>'.htmlspecialchars($title,ENT_QUOTES,'UTF-8').'</h1><p>'.htmlspecialchars($message,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p><a class="button" href="partnerships.html#inquiry">Return to partnerships</a> <a class="text-link" href="contact.html">Contact us</a></div></main></body></html>';
+        echo '<!doctype html><html lang="en-UG"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>'.htmlspecialchars($title,ENT_QUOTES,'UTF-8').', RisePath Development Limited</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&amp;display=swap"><link rel="stylesheet" href="assets/site.css?v=9"><link rel="stylesheet" href="theme.php"><link rel="icon" href="assets/risepath-emblem.png"></head><body><main class="error-page"><div class="wrap"><h1>'.htmlspecialchars($title,ENT_QUOTES,'UTF-8').'</h1><p>'.htmlspecialchars($message,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p><a class="button" href="partnerships.html#inquiry">Return to partnerships</a> <a class="text-link" href="contact.html">Contact us</a></div></main></body></html>';
     } else {
         echo json_encode(['success' => $success, 'message' => $message], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
     }
@@ -32,7 +32,7 @@ if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 32768) {
 }
 
 if (($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'cross-site') {
-    respond(403, false, 'Please submit the inquiry from the RisePath website.');
+    respond(403, false, 'Please submit the inquiry from the RisePath Development Limited website.');
 }
 
 function value(string $name): string
@@ -127,7 +127,7 @@ try {
     }
     $browserOrigin = $_SERVER['HTTP_ORIGIN'] ?? '';
     if ($browserOrigin !== '' && !hash_equals($origin, $browserOrigin)) {
-        respond(403, false, 'Please submit the inquiry from the official RisePath website.');
+        respond(403, false, 'Please submit the inquiry from the official RisePath Development Limited website.');
     }
     require_once $privateDirectory.'/risepath-cms-core.php';
     try {
@@ -152,7 +152,7 @@ try {
         . "Proposal Summary:\n$summary\n";
 
     $headers = [
-        'From' => 'RisePath Website <' . $sender . '>',
+        'From' => 'RisePath Development Limited <' . $sender . '>',
         'Reply-To' => $email,
         'MIME-Version' => '1.0',
         'Content-Type' => 'text/plain; charset=UTF-8',
@@ -162,7 +162,7 @@ try {
     // or encourage a visitor to submit the same proposal again.
     $mailStatus='failed';
     try {
-        $subject = 'RisePath: New partnership inquiry';
+        $subject = 'RisePath Development Limited: New partnership inquiry';
         $transport = $config['transport'] ?? 'mail';
         if ($transport === 'smtp') {
             if (empty($config['smtp_host']) || empty($config['smtp_username']) || ($config['smtp_password'] ?? '') === '') {
@@ -182,7 +182,7 @@ try {
             $mailer->Timeout = 8;
             $mailer->CharSet = 'UTF-8';
             $mailer->Encoding = 'base64';
-            $mailer->setFrom($sender, 'RisePath Website');
+            $mailer->setFrom($sender, 'RisePath Development Limited');
             $mailer->addAddress($recipient);
             $mailer->addReplyTo($email);
             $mailer->Subject = $subject;

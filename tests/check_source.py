@@ -59,6 +59,11 @@ about=(WEB/'about.html').read_text(encoding='utf8')
 assert about.count('class="team-card"')==4 and 'id="team"' in about
 for name in pages:
     source=(WEB/name).read_text(encoding='utf8')
-    assert '|' not in re.search('<title>(.*?)</title>',source).group(1),name
+    title=re.search('<title>(.*?)</title>',source).group(1)
+    assert '|' not in title and 'RisePath Development Limited' in title,name
+    assert 'risepath-emblem.png' in source and 'Montserrat:wght@400;500;600;700' in source,name
+    if name!='404.html':
+        assert f'property="og:title" content="{title}"' in source,name
+        assert 'RisePath Development Limited' in re.search(r'name="description" content="([^"]+)',source)[1],name
 assert len(re.findall(r'data-topic="', (WEB/'index.html').read_text()))==6
 print(f'PASS: {len(pages)} HTML pages, {len(entries)} search entries, {len(urls)} sitemap routes; local links, IDs, assets, private file placement and JSON-LD all valid.')

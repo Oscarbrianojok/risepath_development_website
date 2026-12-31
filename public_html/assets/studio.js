@@ -1,6 +1,6 @@
 'use strict';
 const $=s=>document.querySelector(s);
-const {fields,values,preview,token,version}=JSON.parse($('#state').textContent);
+const {portraits,fields,values,preview,token,version}=JSON.parse($('#state').textContent);
 const frame=$('iframe'),kind=$('#kind'),field=$('#field'),controls=$('#controls');
 const changes={};
 let dirty=false,busy=false,doc;
@@ -12,7 +12,11 @@ function update(k,v){
   changes[k]=v;dirty=true;status('Unsaved changes');
   const type=fields[k][0],el=find(k);
   if(type==='color')doc.documentElement.style.setProperty('--'+k.split(':').pop(),v);
-  if(type==='image')el.src=source(v);
+  if(type==='image'){
+    el.hidden=!v;
+    if(v)el.src=source(v);else el.removeAttribute('src');
+    if(v)el.scrollIntoView({block:'center'});
+  }
   if(type==='text')el.textContent=v||'';
   if(type==='section')el.style.setProperty('display',v==='hide'?'none':'','important');
   if(type==='background'){
@@ -40,6 +44,18 @@ function edit(scroll=true){
   const el=find(k);
   if(el){el.dataset.active='';if(scroll)el.scrollIntoView({block:'center'})}
   if(kind.value==='image'){
+    if(k.includes(':portrait:')&&portraits.length){
+      const gallery=document.createElement('div');
+      gallery.className='portrait-options';
+      portraits.forEach((url,i)=>{
+        const choice=document.createElement('button'),photo=document.createElement('img');
+        choice.type='button';photo.src=source(url);photo.alt='Portrait '+(i+1);
+        choice.setAttribute('aria-pressed',String(value(k)===url));
+        choice.append(photo);choice.onclick=()=>{update(k,url);edit(false)};
+        gallery.append(choice);
+      });
+      controls.append('Choose a team portrait or upload another photo.',gallery);
+    }
     const file=document.createElement('input');
     file.type='file';file.accept='image/jpeg,image/png,image/webp';file.setAttribute('aria-label','Replace photo');
     controls.append(file,'JPEG, PNG or WebP - 5 MB maximum');

@@ -106,6 +106,48 @@ function rp_render(string $html,string $page,array $values,array &$fields,bool $
         } elseif ($node->nodeName==='meta') $node->setAttribute('content',$value);
         else $node->firstChild->nodeValue=$value;
     }
+    // Stable profile IDs keep portraits attached when a name or role is edited.
+    foreach ($xp->query('//article[@class="team-card"]') as $card) {
+        $person=trim($card->getElementsByTagName('h3')->item(0)->textContent);
+        $key=$page.':portrait:'.$card->getAttribute('id');
+        $fields[$key]=['image','Team photo - '.$person,''];
+        $fields[$key.':alt']=['alt','Image description - '.$person,$person];
+        $url=$values[$key]??'';
+        if (!$preview && !$url) continue;
+        $img=$doc->createElement('img');
+        $img->setAttribute('class','team-portrait');
+        $img->setAttribute('alt',$values[$key.':alt']??$person);
+        $img->setAttribute('width','112');
+        $img->setAttribute('height','112');
+        $img->setAttribute('loading','lazy');
+        if ($preview) $img->setAttribute('data-field',$key);
+        if ($url) $img->setAttribute('src',$url);
+        else $img->setAttribute('hidden','');
+        $card->insertBefore($img,$card->firstChild);
+    }
+    if (!$preview && $page!=='updates.php') {
+        $title=$doc->getElementsByTagName('title')->item(0);
+        $name=trim(str_replace('|',',',$title->textContent));
+        if (!str_contains($name,'RisePath Development Limited')) $name.=', RisePath Development Limited';
+        $title->textContent=$name;
+        $description=$xp->evaluate('string(//meta[@name="description"]/@content)');
+        foreach ($xp->query('//meta[@property="og:title" or @name="twitter:title"]') as $tag) $tag->setAttribute('content',$name);
+        foreach ($xp->query('//meta[@property="og:description" or @name="twitter:description"]') as $tag) $tag->setAttribute('content',$description);
+        foreach ($xp->query('//script[@type="application/ld+json"]') as $script) {
+            $schema=json_decode($script->textContent,true,512,JSON_THROW_ON_ERROR);
+            $sync=static function(array &$item) use($name,$description) {
+                if (in_array($item['@type']??'',['WebPage','AboutPage','ContactPage','CollectionPage'],true)) {
+                    $item['name']=$name;
+                    $item['description']=$description;
+                }
+            };
+            if (isset($schema['@graph'])) {
+                foreach ($schema['@graph'] as &$item) $sync($item);
+                unset($item);
+            } else $sync($schema);
+            $script->textContent=rp_json($schema);
+        }
+    }
     if ($preview) {
         foreach(iterator_to_array($doc->getElementsByTagName('script')) as $script) $script->parentNode->removeChild($script);
     }

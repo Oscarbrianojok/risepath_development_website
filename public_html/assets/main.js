@@ -141,7 +141,7 @@ if(homeFocus){
 
 // Progressive enhancement: content always exists and is readable without animation.
 if(!reduced.matches&&'IntersectionObserver' in window){
-  const candidates=$$('.intro-grid,.topic-card,.feature,.principles-inner,.partner-banner-inner,.editorial,.identity-layout,.purpose-layout,.topic-detail,.inquiry-layout,.section-head');
+  const candidates=$$('.team-card,.reference-approach-copy,.reference-approach-list>div,.intro-grid,.topic-card,.feature,.principles-inner,.partner-banner-inner,.editorial,.identity-layout,.purpose-layout,.topic-detail,.inquiry-layout,.section-head');
   const observer=new IntersectionObserver(records=>{
     for(const record of records)if(record.isIntersecting){record.target.classList.add('rise-visible');observer.unobserve(record.target)}
   },{threshold:0.08,rootMargin:'0px 0px -25px 0px'});

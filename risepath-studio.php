@@ -115,6 +115,16 @@ function studio_run(array $data): never {
     $draft=isset($data['design'][$page]['draft'])||isset($data['design']['shared']['draft']);
     $previous=isset($data['design'][$page]['previous'])||isset($data['design']['shared']['previous']);
     if (!$super) $previous=false;
+    $portraits=[];
+    if ($page==='about.html') {
+        $dir=rp_config()['data_directory'];
+        $manifest=$dir.'/portraits.json';
+        if (is_file($manifest)) {
+            foreach (json_decode(file_get_contents($manifest),true)??[] as $photo) {
+                if (preg_match('/^[a-f0-9]{32}\.jpg$/D',$photo)&&is_file($dir.'/'.$photo)) $portraits[]='photo.php?id='.$photo;
+            }
+        }
+    }
     $token=$_SESSION['csrf'];
     $version=$revision($data);
     require __DIR__.'/risepath-studio-view.php';

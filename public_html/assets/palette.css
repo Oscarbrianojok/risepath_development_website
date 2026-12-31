@@ -1,7 +1,8 @@
 :root {
+  --font: "Montserrat", Arial, sans-serif;
   --forest: #262f32;
   --green: #c8e9bb;
-  --surface: #fffbea;
+  --surface: #faf3e0;
   --slate: #303638;
   --muted: #505958;
   --emerald: #36483e;

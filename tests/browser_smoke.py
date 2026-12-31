@@ -32,7 +32,9 @@ try:
         assert page.locator('#home-topic-grid article:not([hidden])').count()==2
         page.locator('#home-focus').select_option('all')
         assert page.locator('#home-topic-grid article:not([hidden])').count()==6
-        page.locator('.search-trigger').click();page.locator('#site-query').fill('solar')
+        page.locator('.search-trigger').click();page.locator('#site-query').fill('RisePath')
+        assert page.locator('.search-result strong').first.inner_text()=='RisePath Development Limited'
+        page.locator('#site-query').fill('solar')
         assert page.locator('.search-result').count()>=1
         page.keyboard.press('Escape')
         assert not page.locator('#site-search').evaluate('(element)=>element.open')
