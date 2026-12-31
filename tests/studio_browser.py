@@ -20,7 +20,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     try:
         browser=pw.chromium.launch()
         page=browser.new_page(reduced_motion='reduce')
-        page.set_default_timeout(20000)
+        page.set_default_timeout(30000)
         page.route('https://**',lambda r:r.abort())
         page.on('pageerror',lambda e:print('Browser error',e))
         base='http://'+host
@@ -41,6 +41,9 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         page.locator('input[type=color]').fill('#f3f4f5')
         page.locator('#kind').select_option('color')
         page.locator('input[type=color]').fill('#123456')
+        for key,colour in [('green','#d7efcb'),('surface','#fff8df')]:
+            page.locator('#field').select_option('shared:color:'+key)
+            page.locator('#controls input[type=color]').fill(colour)
         page.locator('#kind').select_option('image')
         page.locator('#field').select_option(index=1)
         page.locator('input[type=file]').set_input_files(str(root/'public_html/assets/hero-640.webp'))
@@ -51,6 +54,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
             page.locator('#field option').first.wait_for(state='attached')
         save('draft')
         assert 'New heading' not in page.request.get(base+'/').text()
+        assert '#d7efcb' not in page.request.get(base+'/theme.php').text()
         assert 'New heading' in frame.locator('h1').inner_text()
         save('publish')
         html=page.request.get(base+'/').text()
@@ -62,9 +66,32 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
             response=page.request.get(base+'/'+f.name)
             assert '--forest:#123456' in response.text(),f.name
         assert '--forest:#123456' in page.request.get(base+'/updates.php').text()
+        visitor=browser.new_page(reduced_motion='reduce')
+        visitor.route('https://**',lambda r:r.abort())
+        def background(loc):
+            return loc.first.evaluate('e=>getComputedStyle(e).backgroundColor')
+        for filename in [f.name for f in (root/'public_html').glob('*.html')]+['updates.php','admin.php']:
+            visitor.goto(base+'/'+filename)
+            assert background(visitor.locator('body'))=='rgb(255, 248, 223)',filename
+            if visitor.locator('.nav-button').count():
+                assert background(visitor.locator('.nav-button'))=='rgb(215, 239, 203)',filename
+            assert '|' not in visitor.title()
+        assert background(page.locator('body'))=='rgb(255, 248, 223)'
+        assert background(frame.locator('body'))=='rgb(255, 248, 223)'
+        visitor.goto(base+'/about.html#team')
+        assert visitor.locator('.team-card').count()==4
+        for width,columns in [(320,1),(375,1),(768,2),(1440,2)]:
+            visitor.set_viewport_size({'width':width,'height':900})
+            grid=visitor.locator('.team-grid')
+            assert grid.evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length")==columns
+            assert visitor.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        visitor.close()
+        page.bring_to_front()
+        print('PASS: published accent and background across all pages, admin and preview; team grid.')
         save('restore')
         save('publish')
         assert 'New heading' not in page.request.get(base+'/').text()
+        assert '#d7efcb' not in page.request.get(base+'/theme.php').text()
         assert page.request.get(base+'/photo.php?id='+url).status==404
         print('PASS: visual editing, draft isolation, image, palette, publishing and restore.')
     finally:

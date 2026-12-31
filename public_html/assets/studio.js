@@ -15,7 +15,11 @@ function update(k,v){
   if(type==='image')el.src=source(v);
   if(type==='text')el.textContent=v||'';
   if(type==='section')el.style.setProperty('display',v==='hide'?'none':'','important');
-  if(type==='background')find(k.slice(0,-11)).style.setProperty('background-color',v,'important');
+  if(type==='background'){
+    const section=find(k.slice(0,-11));
+    section.style.setProperty('background-color',v,'important');
+    section.style.setProperty('--hero-paper',v);
+  }
   if(type==='alt')find(k.slice(0,-4)).alt=v;
 }
 function input(label,tag,k,type){
@@ -45,11 +49,16 @@ function edit(scroll=true){
       catch(e){status(e.message,true)}
     };
     input('Alternative text','textarea',k+':alt');
-  }else if(kind.value==='color')input('Colour','input',k,'color');
+  }else if(kind.value==='color'){
+    input('Global colour','input',k,'color');
+    const help=document.createElement('p');
+    help.textContent='Publish to update all pages. A custom section background takes priority; reset that section to inherit the global colour.';
+    controls.append(help);
+  }
   else if(kind.value==='section'){
     input('Display','select',k);
     const bg=input('Section background','input',k+':background','color');
-    if(!value(k+':background'))bg.value='#ffffff';
+    if(!value(k+':background'))bg.value=value('shared:color:surface');
   }
   else input(kind.value==='link'?'Destination':'Content','textarea',k);
 }
@@ -64,7 +73,7 @@ function list(k){
 frame.onload=()=>{
   doc=frame.contentDocument;
   const style=doc.createElement('style');
-  style.textContent='[data-field]{cursor:pointer} [data-field]:hover,[data-active]{outline:3px solid #e89921!important;outline-offset:2px} [data-field]:empty{display:inline-block;min-width:12px;min-height:1em}';
+  style.textContent='[data-field]{cursor:pointer} [data-field]:hover,[data-active]{outline:3px solid var(--gold)!important;outline-offset:2px} [data-field]:empty{display:inline-block;min-width:12px;min-height:1em}';
   doc.head.append(style);
   doc.addEventListener('click',e=>{
     e.preventDefault();

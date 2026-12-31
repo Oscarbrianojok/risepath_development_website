@@ -1,0 +1,15 @@
+:root {
+  --forest: #262f32;
+  --green: #c8e9bb;
+  --surface: #fffbea;
+  --slate: #303638;
+  --muted: #505958;
+  --emerald: #36483e;
+  --gold: #64764b;
+  --line: #c6cfb7;
+  --error: #912c29;
+  --hover: color-mix(in srgb, var(--green) 82%, var(--forest));
+  --link: color-mix(in srgb, var(--emerald) 90%, var(--green));
+  --rule: color-mix(in srgb, var(--green) 48%, var(--emerald));
+  --field-border: color-mix(in srgb, var(--line) 46%, var(--slate));
+}

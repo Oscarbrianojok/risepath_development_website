@@ -15,7 +15,7 @@ function respond(int $code, bool $success, string $message): never
     if (str_contains($accept,'text/html')&&!str_contains($accept,'application/json')) {
         header('Content-Type: text/html; charset=utf-8');
         $title=$success?'Inquiry received':'Unable to submit inquiry';
-        echo '<!doctype html><html lang="en-UG"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>'.htmlspecialchars($title,ENT_QUOTES,'UTF-8').' | RisePath</title><link rel="stylesheet" href="assets/site.css"></head><body><main class="error-page"><div class="wrap"><h1>'.htmlspecialchars($title,ENT_QUOTES,'UTF-8').'</h1><p>'.htmlspecialchars($message,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p><a class="button" href="partnerships.html#inquiry">Return to partnerships</a> <a class="text-link" href="contact.html">Contact us</a></div></main></body></html>';
+        echo '<!doctype html><html lang="en-UG"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>'.htmlspecialchars($title,ENT_QUOTES,'UTF-8').', RisePath</title><link rel="stylesheet" href="assets/site.css?v=8"><link rel="stylesheet" href="theme.php"></head><body><main class="error-page"><div class="wrap"><h1>'.htmlspecialchars($title,ENT_QUOTES,'UTF-8').'</h1><p>'.htmlspecialchars($message,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p><a class="button" href="partnerships.html#inquiry">Return to partnerships</a> <a class="text-link" href="contact.html">Contact us</a></div></main></body></html>';
     } else {
         echo json_encode(['success' => $success, 'message' => $message], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
     }

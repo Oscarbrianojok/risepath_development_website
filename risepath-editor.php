@@ -1,7 +1,24 @@
 <?php
 declare(strict_types=1);
 
-const RP_COLORS = ['forest'=>'#0a2520','emerald'=>'#0f5132','green'=>'#198754','gold'=>'#d97706','surface'=>'#f4f7f6','slate'=>'#1e293b','muted'=>'#53645f','line'=>'#d5ded9'];
+// The stylesheet is also the source of truth for the editor's reset values.
+function rp_palette(): array {
+    static $defaults;
+    if (!isset($defaults)) {
+        $css=file_get_contents(__DIR__.'/public_html/assets/palette.css');
+        preg_match_all('/--([a-z]+):\s*(#[a-f0-9]{6});/i',$css,$pairs);
+        $defaults=array_combine($pairs[1],$pairs[2]);
+    }
+    return $defaults;
+}
+function rp_theme_css(array $values): string {
+    $css='';
+    foreach (rp_palette() as $name=>$default) {
+        $v=$values['shared:color:'.$name]??null;
+        if (is_string($v) && preg_match('/^#[a-f0-9]{6}$/iD',$v)) $css.='--'.$name.':'.$v.';';
+    }
+    return $css===''?'':':root{'.$css.'}';
+}
 function rp_pages(): array {
     return array_map('basename', glob(__DIR__.'/public_html/*.html'));
 }
@@ -16,6 +33,8 @@ function rp_design(array $data, string $page, bool $draft=false): array {
 }
 // Only trusted source templates define elements. Editors supply plain values, never HTML.
 function rp_render(string $html,string $page,array $values,array &$fields,bool $preview=false): string {
+    $surface=$values['shared:color:surface']??rp_palette()['surface'];
+    $html=str_replace('</head>','<meta name="theme-color" content="'.rp_e($surface).'"></head>',$html);
     if (!$values && !$preview) return $html;
     $doc=new DOMDocument();
     if (!$doc->loadHTML('<?xml encoding="UTF-8">'.$html,LIBXML_NONET|LIBXML_NOERROR|LIBXML_NOWARNING)) {
@@ -23,13 +42,13 @@ function rp_render(string $html,string $page,array $values,array &$fields,bool $
     }
     $doc->removeChild($doc->firstChild);
     $xp=new DOMXPath($doc);
-    $css='';
-    foreach (RP_COLORS as $name=>$default) {
-        $key='shared:color:'.$name;
-        $fields[$key]=['color',ucfirst($name),$default];
-        if (isset($values[$key])) $css.='--'.$name.':'.$values[$key].';';
+    $labels=['forest'=>'Heading and button text','green'=>'Green accents and buttons','surface'=>'Background and content',
+        'slate'=>'Body text','muted'=>'Secondary text','emerald'=>'Links','gold'=>'Focus and highlights','line'=>'Borders','error'=>'Error text'];
+    foreach (rp_palette() as $name=>$default) {
+        $fields['shared:color:'.$name]=['color',$labels[$name]??ucfirst($name),$default];
     }
-    if ($css) $doc->getElementsByTagName('head')->item(0)->appendChild($doc->createElement('style',':root{'.$css.'}'));
+    $css=rp_theme_css($values);
+    if ($css) $doc->getElementsByTagName('head')->item(0)->appendChild($doc->createElement('style',$css));
     $counts=[];
     $nodes=$xp->query('//body//text()[normalize-space() and not(ancestor::script or ancestor::style or ancestor::option or ancestor::textarea or ancestor::svg or ancestor::noscript)] | //body//img | //body//a[@href] | //main/section | //head/title | //head/meta[@name="description"]');
     foreach (iterator_to_array($nodes) as $node) {
@@ -80,7 +99,7 @@ function rp_render(string $html,string $page,array $values,array &$fields,bool $
         } elseif ($kind==='section') {
             $fields[$key.':background']=['background','Background - '.$label,''];
             $style=$node->getAttribute('style');
-            if (!empty($values[$key.':background'])) $style.=';background-color:'.$values[$key.':background'].'!important';
+            if (!empty($values[$key.':background'])) $style.=';background-color:'.$values[$key.':background'].'!important;--hero-paper:'.$values[$key.':background'];
             if ($value==='hide') $style.=';display:none!important';
             if ($style!=='') $node->setAttribute('style',$style);
             if ($preview) $node->setAttribute('data-section',$key);

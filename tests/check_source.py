@@ -55,5 +55,10 @@ assert not any('admin.php' in u or '404.html' in u for u in urls)
 for name in ('risepath-cms-config.example.php','risepath-mail-config.example.php','risepath-cms-core.php','risepath-cms-shell.php'):
     assert (ROOT/name).is_file() and not (WEB/name).exists()
 assert "'setup_token' => ''" in (ROOT/'risepath-cms-config.example.php').read_text()
+about=(WEB/'about.html').read_text(encoding='utf8')
+assert about.count('class="team-card"')==4 and 'id="team"' in about
+for name in pages:
+    source=(WEB/name).read_text(encoding='utf8')
+    assert '|' not in re.search('<title>(.*?)</title>',source).group(1),name
 assert len(re.findall(r'data-topic="', (WEB/'index.html').read_text()))==6
 print(f'PASS: {len(pages)} HTML pages, {len(entries)} search entries, {len(urls)} sitemap routes; local links, IDs, assets, private file placement and JSON-LD all valid.')

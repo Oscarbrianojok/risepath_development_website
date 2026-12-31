@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Website editor | RisePath</title><link rel="stylesheet" href="assets/studio.css"></head>
+<title>Website editor, RisePath</title><link rel="stylesheet" href="assets/studio.css?v=8"><link rel="stylesheet" href="theme.php"></head>
 <body>
 <header><a href="admin.php">&larr; Dashboard</a><strong>Website editor</strong>
 <span id="status" role="status"><?=!$super&&$proposal?rp_e($proposal['status']):($draft?'Draft saved':'Published version')?></span>
@@ -22,4 +22,4 @@
 <section><nav><button id="desktop" aria-pressed="true">Desktop</button><button id="mobile" aria-pressed="false">Mobile</button><a href="<?=rp_e($page)?>" target="_blank" rel="noopener">View live &nearr;</a></nav>
 <iframe title="Page preview" sandbox="allow-same-origin"></iframe></section></main>
 <script type="application/json" id="state"><?=rp_json(compact('fields','values','preview','token','version'))?></script>
-<script src="assets/studio.js"></script></body></html>
+<script src="assets/studio.js?v=8"></script></body></html>

@@ -7,7 +7,7 @@ if ($path==='/' || (preg_match('~^/[a-z0-9-]+\.html$~D',$path) && is_file($_SERV
     require $_SERVER['DOCUMENT_ROOT'].'/page.php';
     return true;
 }
-if(in_array($path,['/photo.php','/admin.php','/updates.php','/content-feed.php','/sitemap.php','/send-partnership.php'],true)){
+if(in_array($path,['/theme.php','/photo.php','/admin.php','/updates.php','/content-feed.php','/sitemap.php','/send-partnership.php'],true)){
     $_SERVER['HTTPS']='on';
     require $_SERVER['DOCUMENT_ROOT'].$path;
     return true;
