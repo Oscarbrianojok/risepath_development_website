@@ -13,3 +13,10 @@ node_modules/
 .DS_Store
 
 .browser-venv/
+
+.vscode/sftp.json
+*.pem
+*.key
+/rp-deploy/
+/RisePath-Private/
+*.clixml

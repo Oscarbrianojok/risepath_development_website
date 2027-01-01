@@ -67,3 +67,18 @@ for name in pages:
         assert 'RisePath Development Limited' in re.search(r'name="description" content="([^"]+)',source)[1],name
 assert len(re.findall(r'data-topic="', (WEB/'index.html').read_text()))==6
 print(f'PASS: {len(pages)} HTML pages, {len(entries)} search entries, {len(urls)} sitemap routes; local links, IDs, assets, private file placement and JSON-LD all valid.')
+
+from sitemap import generate, BASE
+assert (WEB/'sitemap.xml').read_text(encoding='utf-8')==generate(), 'Run python tests/sitemap.py'
+assert (WEB/'robots.txt').read_text().splitlines()==['User-agent: *','Allow: /','Sitemap: '+BASE+'sitemap.xml']
+rules=(WEB/'.htaccess').read_text()
+assert rules.index(r'RewriteRule ^\.well-known/ - [END]') < rules.index('RewriteCond %{HTTPS}')
+assert r'RewriteRule ^sitemap\.xml$ sitemap.php [END]' in rules
+assert not re.search(r'HTTP_USER_AGENT|HTTP_REFERER|X-Robots-Tag.*noindex',rules,re.I)
+for file in [*WEB.glob('*.html'),*WEB.glob('*.php'),*(WEB/'assets').glob('*.js')]:
+    if file.name in {'admin.php','404.html','send-partnership.php'}: continue
+    source=file.read_text(encoding='utf8')
+    if file.name=='updates.php':
+        source=source.replace("$id!==''&&!$post?'noindex,follow':","")
+    assert not re.search(r'noindex|session_start\s*\(|HTTP_USER_AGENT|HTTP_REFERER',source,re.I),file.name
+print('PASS: crawler access, certificate exception and sitemap coverage.')

@@ -1,2 +1,42 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://risepathdevelopment.org/</loc></url><url><loc>https://risepathdevelopment.org/about.html</loc></url><url><loc>https://risepathdevelopment.org/work.html</loc></url><url><loc>https://risepathdevelopment.org/partnerships.html</loc></url><url><loc>https://risepathdevelopment.org/environment-climate.html</loc></url><url><loc>https://risepathdevelopment.org/green-economy-energy.html</loc></url><url><loc>https://risepathdevelopment.org/circular-economy-waste.html</loc></url><url><loc>https://risepathdevelopment.org/research-innovation.html</loc></url><url><loc>https://risepathdevelopment.org/youth-economic-development.html</loc></url><url><loc>https://risepathdevelopment.org/public-health-community.html</loc></url><url><loc>https://risepathdevelopment.org/updates.php</loc></url><url><loc>https://risepathdevelopment.org/contact.html</loc></url><url><loc>https://risepathdevelopment.org/privacy.html</loc></url></urlset>
+<?xml version='1.0' encoding='utf-8'?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://risepathdevelopment.org/</loc>
+  </url>
+  <url>
+    <loc>https://risepathdevelopment.org/about.html</loc>
+  </url>
+  <url>
+    <loc>https://risepathdevelopment.org/circular-economy-waste.html</loc>
+  </url>
+  <url>
+    <loc>https://risepathdevelopment.org/contact.html</loc>
+  </url>
+  <url>
+    <loc>https://risepathdevelopment.org/environment-climate.html</loc>
+  </url>
+  <url>
+    <loc>https://risepathdevelopment.org/green-economy-energy.html</loc>
+  </url>
+  <url>
+    <loc>https://risepathdevelopment.org/partnerships.html</loc>
+  </url>
+  <url>
+    <loc>https://risepathdevelopment.org/privacy.html</loc>
+  </url>
+  <url>
+    <loc>https://risepathdevelopment.org/public-health-community.html</loc>
+  </url>
+  <url>
+    <loc>https://risepathdevelopment.org/research-innovation.html</loc>
+  </url>
+  <url>
+    <loc>https://risepathdevelopment.org/work.html</loc>
+  </url>
+  <url>
+    <loc>https://risepathdevelopment.org/youth-economic-development.html</loc>
+  </url>
+  <url>
+    <loc>https://risepathdevelopment.org/updates.php</loc>
+  </url>
+</urlset>

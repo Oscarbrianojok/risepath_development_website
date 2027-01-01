@@ -1,6 +1,6 @@
 # Deploy RisePath Development Limited
 
-This release is designed for a GitHub source repository and a PHP-capable host such as Namecheap cPanel. It does not deploy itself or include secrets.
+This release is designed for a GitHub source repository and a PHP-capable host such as Namecheap cPanel. The archive contains no secrets. Production deployment is described below.
 
 ## 1. Verify before launch
 
@@ -56,7 +56,7 @@ The private mail config is prefilled with the approved partnership address as re
 - Check all navigation, search (Ctrl/Cmd+K and Escape), thematic filtering, mobile navigation, tab focus visibility and the context-aware partnership form at 320, 375, 768, 1024 and desktop widths. Reduced motion must work.
 - Create a harmless CMS draft; verify it is absent from public article pages, search feed and sitemap. Publish it, verify display, then unpublish and delete it.
 - Test that an inquiry is visible in the private dashboard and that email notification works; verify Reply-To and remove test records.
-- Check official social preview image, title and description on sharing platforms. Submit **https://risepathdevelopment.org/sitemap.php** to Google Search Console. The static sitemap.xml is only a fallback and does not include future articles. Robots.txt references the dynamic sitemap; search engines decide ranking independently.
+- Check official social preview image, title and description on sharing platforms. Submit **https://risepathdevelopment.org/sitemap.xml** to Google Search Console. The XML route includes published articles and the tracked XML is its static fallback. Robots.txt references the dynamic sitemap; search engines decide ranking independently.
 - Replace/approve provisional branding and illustrative photography, and verify privacy practices before public launch. No fake partners, projects, results or impact statistics should be added.
 
 ## 6. Ongoing maintenance
@@ -137,16 +137,16 @@ curl -IL https://www.risepathdevelopment.org/
 curl -I https://risepathdevelopment.org/not-a-page
 curl -I https://risepathdevelopment.org/risepath-private-data/content.json
 curl -I https://risepathdevelopment.org/risepath-cms-config.php
-curl -fsS https://risepathdevelopment.org/sitemap.php
+curl -fsS https://risepathdevelopment.org/sitemap.xml
 ~~~
-In Google Search Console add the Domain property risepathdevelopment.org, publish Google's exact verification TXT at the apex alongside SPF, verify ownership, then Sitemaps ? Add a new sitemap ? https://risepathdevelopment.org/sitemap.php ? Submit. Check Success and inspect the homepage. Leave the verification TXT in place.
+In Google Search Console add the Domain property risepathdevelopment.org, publish Google's exact verification TXT at the apex alongside SPF, verify ownership, then Sitemaps ? Add a new sitemap ? https://risepathdevelopment.org/sitemap.xml ? Submit. Check Success and inspect the homepage. Leave the verification TXT in place.
 
 ## GitHub updates and optional administrator verification
 
 Push reviewed changes to Oscarbrianojok/risepath_development_website on main.
 After both test jobs pass, download the risepath-cpanel artifact from GitHub Actions.
 Unpack the outer artifact locally; upload only the inner release ZIP to cPanel Home.
-This is packaging, not automatic publication. Preserve existing private configuration.
+Use this archive for manual recovery only. Preserve existing private configuration.
 Run python tests/package_release.py to build the same ZIP locally.
 
 To require a Brevo SMS after the administrator password, enable PHP cURL and
@@ -190,3 +190,32 @@ Submissions include shared changes for that page. Stale approvals are refused. R
 conflicting super-admin drafts before approving. If the live original changed, copy the
 proposed changes, discard the outdated submission and reapply them to the new version.
 The optional Brevo setting uses one shared phone, not individual factors for team members.
+
+## Production bridge
+
+Push to main. After source, browser, CMS and packaging checks pass, GitHub Actions
+fast-forwards production to the tested commit using its built-in GITHUB_TOKEN.
+Keep this branch restricted to releases; do not push to it manually.
+Namecheap runs the private copy of [ops/deploy.php](ops/deploy.php) every five minutes.
+It reads the public GitHub production ref and downloads the matching commit over
+verified HTTPS. No SSH, FTP, personal GitHub token or cPanel secret is stored in CI.
+Changing repository visibility or disabling Actions write access stops promotion.
+The live job compares /risepath-version.txt to the commit and checks robots,
+sitemap, pages and bot access. Run python tests/live_crawl.py for a one-off check.
+
+The server owns credentials, CMS records, media and host PHP directives.
+Use Git for code changes, not File Manager: drift in managed files is repaired
+by the next run. Use python tests/sitemap.py after adding or removing HTML pages.
+Search Console should use https://risepathdevelopment.org/sitemap.xml.
+Private admin, missing pages and form result screens intentionally remain noindex.
+
+To reinstall, copy ops/deploy.php to ~/rp-deploy/deploy.php (700 directory, 600 file)
+outside public_html. Use PHP CLI with zip and curl, /usr/bin/git, and a five-minute
+cron running php /home/risezeif/rp-deploy/deploy.php. The private deploy runner
+is not self-updating: install reviewed runner changes separately. Check the private
+manifest.json for deployed hashes and backup-* for changed files. Retain recent
+backups outside the web root and monitor account disk usage. For rollback, revert
+the source change on main and let CI promote the revert. Pause cron before manual
+restoration, otherwise drift repair will restore production. Never restore over
+current CMS data or private settings. An unknown PHP handler stops publication
+rather than silently replacing it.

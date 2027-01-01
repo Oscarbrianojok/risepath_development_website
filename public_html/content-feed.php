@@ -2,8 +2,8 @@
 declare(strict_types=1);
 ini_set('display_errors','0');
 require dirname(__DIR__).'/risepath-cms-core.php';
-header('Content-Type: application/json; charset=utf-8');header('X-Robots-Tag: noindex');header('Cache-Control: no-cache, must-revalidate');
-if ($_SERVER['REQUEST_METHOD']!=='GET') {http_response_code(405);header('Allow: GET');echo '{"entries":[]}';exit;}
+header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-cache, must-revalidate');
+if (!in_array($_SERVER['REQUEST_METHOD'],['GET','HEAD'],true)) {http_response_code(405);header('Allow: GET, HEAD');echo '{"entries":[]}';exit;}
 try {
     $entries=[];
     foreach(array_slice(rp_public(),0,200) as $p) $entries[]=['title'=>$p['title'],'summary'=>$p['summary'],'label'=>rp_types()[$p['type']],'keywords'=>$p['area']!==''?rp_areas()[$p['area']]:'','url'=>rp_url($p),'date'=>rp_date($p['published_at'])];

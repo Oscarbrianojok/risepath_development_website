@@ -1,6 +1,7 @@
 name: Website quality checks
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -49,3 +50,28 @@ jobs:
           name: risepath-cpanel
           path: risepath-release.zip
           if-no-files-found: error
+
+  promote:
+    needs: release
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Advance production only for the latest tested main commit
+        run: |
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          git push origin HEAD:refs/heads/production
+  live:
+    needs: promote
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify deployed revision and public crawler responses
+        run: python3 tests/live_crawl.py "$GITHUB_SHA"

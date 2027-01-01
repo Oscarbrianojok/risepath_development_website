@@ -64,6 +64,7 @@ with TemporaryDirectory(prefix='risepath-tests-') as td:
         code,body=public.call('/updates.php?post='+pid);assert code==200 and 'Temporary test project' in body
         assert pid in public.call('/content-feed.php')[1]
         assert pid in public.call('/sitemap.php')[1]
+        assert pid in public.call('/sitemap.xml')[1]
         def submit(who,**fields):
             token=csrf(who.call('/admin.php')[1])
             return who.call('/admin.php',dict(csrf=token,**fields))[0]
@@ -106,6 +107,7 @@ with TemporaryDirectory(prefix='risepath-tests-') as td:
         post['status']='draft';assert client.call('/admin.php',post)[0]==303
         assert pid not in public.call('/content-feed.php')[1]
         assert public.call('/updates.php?post='+pid)[0]==404
+        assert pid not in public.call('/sitemap.xml')[1]
         # Privacy and failure handling: mail intentionally rejects, record remains private.
         valid=dict(full_name='Release Test',work_email='test@example.com',organisation_name='Test Organisation',partner_category='Research Institutions & Universities',thematic_area='Environment and Climate Action',proposal_summary='Temporary integration test of the inquiry inbox.',website_url='')
         assert public.call('/send-partnership.php',{'website_url':'spam'})[0]==200

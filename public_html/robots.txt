@@ -1,6 +1,3 @@
 User-agent: *
 Allow: /
-Disallow: /send-partnership.php
-Disallow: /admin.php
-Disallow: /content-feed.php
-Sitemap: https://risepathdevelopment.org/sitemap.php
+Sitemap: https://risepathdevelopment.org/sitemap.xml
